@@ -515,6 +515,21 @@ body.entered .hero > *:nth-child(4){animation-delay:.24s}
   .intro.out{display:none}
 }
 
+/* ---------- next step ---------- */
+.pickgroup{margin:18px 0 0}
+.pickgroup .tiny{display:block;margin:0 0 8px;color:var(--ink-2);font-weight:700}
+.pickrow{display:flex;flex-wrap:wrap;gap:8px}
+.pick{min-height:46px;padding:10px 14px;border-radius:12px;border:1px solid var(--line);background:#fffdf8;color:var(--ink);font-family:inherit;font-size:14px;line-height:1.45;cursor:pointer;text-align:right;flex:1 1 auto;max-width:100%}
+.pick.on{background:var(--accent-soft);border-color:var(--accent);font-weight:700}
+.pick.day{flex:0 0 auto;min-width:64px;text-align:center}
+.plan{margin:6px 0 0}
+.plan-step{background:rgba(255,255,255,.66);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin:0 0 10px}
+.plan-step:first-child{border-color:var(--accent)}
+.plan-h{font-size:12px;letter-spacing:.12em;color:var(--accent);font-weight:700;margin:0 0 4px}
+.plan-step p{margin:0;font-size:15px;line-height:1.75}
+.plan-step p.tiny{margin-top:8px}
+.sb-note{border:1px dashed var(--line);border-radius:14px;padding:12px 14px;font-size:13.5px;color:var(--ink-2);line-height:1.7}
+
 </style>
 </head>
 <body>
@@ -536,7 +551,9 @@ var BRAND='NAWA';
       questions: [
         'آخر مرة حسيتي إنك مبسوطة وإنتِ بتعملي حاجة، كنتِ بتعملي إيه؟',
         'لو مش هيحاسبك حد على النتيجة، هتجرّبي إيه الأسبوع ده؟',
-        'إيه الحاجة اللي بتأجّليها وبترجعي تفكري فيها؟'
+        'إيه الحاجة اللي بتأجّليها وبترجعي تفكري فيها؟',
+        'إيه الحاجة اللي لو عملتيها هتحسي إنك أقرب لنفسك؟',
+        'لو بدأتِ بكرة، مين أول شخص هتحكيله؟ وليه هو؟'
       ]
     },
     {
@@ -547,7 +564,9 @@ var BRAND='NAWA';
       questions: [
         'إيه أصغر حاجة تقدري تعمليها في ١٠ دقايق من الحاجة اللي عايزاها؟',
         'إيه اللي بيوقفك أول ما تحاولي؟',
-        'مين ممكن يسألك عن أول خطوة بعد أسبوع؟'
+        'مين ممكن يسألك عن أول خطوة بعد أسبوع؟',
+        'إيه أكتر حاجة مخوّفة في أول خطوة؟',
+        'آخر مرة حاولتِ ووقفتِ، إيه اللي حصل بالظبط؟'
       ]
     },
     {
@@ -558,7 +577,9 @@ var BRAND='NAWA';
       questions: [
         'لو محدش هيعرف، هتختاري إيه؟',
         'مين اللي بتسمعي رأيه أكتر من صوتك؟',
-        'امتى حسيتي إنك متأكدة من حاجة؟ إيه اللي كان مختلف؟'
+        'امتى حسيتي إنك متأكدة من حاجة؟ إيه اللي كان مختلف؟',
+        'إيه الحاجة اللي بتعمليها لأن حد مستنيها منك؟',
+        'إيه اللي نفسك فيه ومحدش يعرفه؟'
       ]
     },
     {
@@ -569,13 +590,15 @@ var BRAND='NAWA';
       questions: [
         'إيه أول حاجة بتعمليها لما تصحي؟',
         'إيه الحاجة اللي بتاخد وقت ومش عايزة تشيليها؟',
-        'لو عندك ساعة زيادة كل يوم، هتدهالي فين؟'
+        'لو عندك ساعة زيادة كل يوم، هتدهالي فين؟',
+        'إيه أول تلات حاجات بتاخد وقتك في اليوم؟',
+        'إيه الحاجة اللي بتعمليها وإنتِ مش مركزة أصلًا؟'
       ]
     }
   ];
 
-  var STEPS = ['/', '/unclear', '/ask', '/map', '/words'];
-  var STEP_LABEL = { '/': 'البداية', '/unclear': 'اللي مش واضح', '/ask': 'الأسئلة', '/map': 'الخريطة', '/words': 'جملتك' };
+  var STEPS = ['/', '/unclear', '/ask', '/map', '/words', '/plan'];
+  var STEP_LABEL = { '/': 'البداية', '/unclear': 'اللي مش واضح', '/ask': 'الأسئلة', '/map': 'الخريطة', '/words': 'جملتك', '/plan': 'خطوتك الجاية' };
 
   var mem = {};
   var storageOk = true;
@@ -583,7 +606,7 @@ var BRAND='NAWA';
   catch (e) { storageOk = false; }
 
   function blank() {
-    return { branch: '', answers: ['', '', ''], sentence: '', sentenceTouched: false };
+    return { branch: '', answers: ['', '', '', '', ''], sentence: '', sentenceTouched: false, picks: { move: '', block: '', day: '' } };
   }
 
   function load() {
@@ -594,7 +617,9 @@ var BRAND='NAWA';
     try {
       var p = JSON.parse(raw);
       base.branch = p.branch || '';
-      base.answers = p.answers && p.answers.length === 3 ? p.answers : ['', '', ''];
+      base.answers = ['', '', '', '', ''];
+      if (p.answers && p.answers.length) { for (var ai = 0; ai < 5; ai++) base.answers[ai] = p.answers[ai] || ''; }
+      if (p.picks) base.picks = { move: p.picks.move || '', block: p.picks.block || '', day: p.picks.day || '' };
       base.sentence = p.sentence || '';
       base.sentenceTouched = !!p.sentenceTouched;
     } catch (e) { /* ignore */ }
@@ -694,9 +719,10 @@ var BRAND='NAWA';
         '<p class="lead">مش أداة بتكتشف هدف حياتك. دي جولة قصيرة تبدأ من الحاجة الملخبطة عندك، وتسيبك بجملة اتجاه بكلماتك إنتِ.</p>' +
         '<div class="how">' +
           '<div class="row"><div class="num">١</div><div><b>تختاري إيه اللي مش واضح</b><p>أربع حالات مختلفة، وكل واحدة بتفتح أسئلة مختلفة.</p></div></div>' +
-          '<div class="row"><div class="num">٢</div><div><b>تجاوبي على تلات أسئلة</b><p>مفيش إجابة صح. سطرين منك كفاية.</p></div></div>' +
+          '<div class="row"><div class="num">٢</div><div><b>تجاوبي على خمس أسئلة</b><p>مفيش إجابة صح. سطرين منك كفاية، والأسئلة بتعمق شوية مع كل واحدة.</p></div></div>' +
           '<div class="row"><div class="num">٣</div><div><b>تشوفي خريطتك</b><p>إجاباتك بتتحول لخريطة تلاتية الأبعاد تقدري تلفّيها بإيدك.</p></div></div>' +
           '<div class="row"><div class="num">٤</div><div><b>تخرجي بجملة اتجاه</b><p>متجمّعة من كلماتك، وتقدري تعدّليها لحد ما تبقى بتاعتك.</p></div></div>' +
+          '<div class="row"><div class="num">٥</div><div><b>وخطوة جاية مكتوبة</b><p>خطوة النهارده، وخطوة الأسبوع، وعلامة تعرفي بيها إنك اتحركتي.</p></div></div>' +
         '</div>' +
         '<hr class="rule">' +
         '<p class="tiny">مفيش إجابة صح أو غلط، ومفيش حد هيقرا اللي بتكتبيه غيرك. الصفحة شغالة من غير إنترنت.</p>' +
@@ -735,9 +761,9 @@ var BRAND='NAWA';
     }
     var inner = '' +
       '<div class="eyebrow">' + esc(b.label) + '</div>' +
-      '<h1 style="margin-top:6px">تلات أسئلة</h1>' +
+      '<h1 style="margin-top:6px">خمس أسئلة</h1>' +
       '<p class="lead">مش محتاجة تكتبي كتير. الجملة اللي هتتعبّر بيها عن نفسك كفاية.</p>' +
-      '<div class="qhead"><span class="tiny">' + esc(b.note) + '</span><span class="qcount">' + filled() + ' من ٣</span></div>' +
+      '<div class="qhead"><span class="tiny">' + esc(b.note) + '</span><span class="qcount">' + filled() + ' من ' + b.questions.length + '</span></div>' +
       b.questions.map(function (q, i) {
         return '<div class="qblock" id="q-' + i + '">' +
           '<div class="qn">سؤال ' + (i + 1) + '</div>' +
@@ -747,7 +773,7 @@ var BRAND='NAWA';
       }).join('') +
       '<div class="row" style="margin-top:16px"><button class="link" data-other-branch="1">مش ده اللي مش واضح؟ غيّري الاختيار</button></div>';
     return chrome('/ask', inner, {
-      meta: filled() + ' من ٣ اتجاوبوا',
+      meta: filled() + ' من ' + b.questions.length + ' اتجاوبوا',
       actions: '<a class="btn ghost small" href="#/unclear">رجوع</a><a class="btn accent" href="#/map" data-gate="map"' + (filled() ? '' : ' aria-disabled="true"') + '>الخريطة</a>'
     });
   }
@@ -796,16 +822,130 @@ var BRAND='NAWA';
       '</div>' +
       (b ? '<hr class="rule"><h2>اللي بنيت عليه</h2>' +
         '<div class="summary-grid">' +
-          '<div class="sg"><span>' + esc(b.questions[0]) + '</span></div>' +
-          '<div class="sg"><span>' + esc(state.answers[0] || '—') + '</span></div>' +
-          '<div class="sg"><span>' + esc(b.questions[1]) + '</span></div>' +
-          '<div class="sg"><span>' + esc(state.answers[1] || '—') + '</span></div>' +
-          '<div class="sg"><span>' + esc(b.questions[2]) + '</span></div>' +
-          '<div class="sg"><span>' + esc(state.answers[2] || '—') + '</span></div>' +
+          b.questions.map(function (q, i) {
+            return '<div class="sg"><span>' + esc(q) + '</span></div><div class="sg"><span>' + esc(state.answers[i] || '—') + '</span></div>';
+          }).join('') +
         '</div>' : '');
     return chrome('/words', inner, {
       meta: storageOk ? 'محفوظ على جهازك' : 'الحفظ مش متاح',
-      actions: '<a class="btn ghost small" href="#/map">رجوع</a><a class="btn accent" href="#/" data-restart="1">من الأول</a>'
+      actions: '<a class="btn ghost small" href="#/map">رجوع</a><a class="btn accent" href="#/plan">خطوتك الجاية</a>'
+    });
+  }
+
+
+  /* ---------------- next step ---------------- */
+
+  var MOVES = [
+    { id: 'ask', label: 'أسأل حد واحد', short: 'إني أبعت سؤال واحد لشخص واحد',
+      today: 'اكتبي سؤال واحد محدد لشخص واحد يعرف في الموضوع، وابعتيه. ١٠ دقايق مش أكتر.',
+      week: 'ابعتي السؤال قبل يوم {day}، واستني الرد من غير ما تعلّقي على نفسك في الوقت ده.',
+      signal: 'إنك بعتّي السؤال، حتى لو الرد لسه مجاش.' },
+    { id: 'small', label: 'أجرّب نسخة صغيرة', short: 'إني أعمل أصغر نسخة',
+      today: 'حددي أصغر نسخة تقدري تخلّصيها في ٢٥ دقيقة، واكتبيها في سطر واحد.',
+      week: 'اعملي النسخة دي في ٢٥ دقيقة من غير ما تحكمي عليها وهي في إيدك.',
+      signal: 'إن النسخة الأولى خلصت، حتى لو مش حلوة.' },
+    { id: 'learn', label: 'أتعلّم الأساسيات', short: 'إني أتعلّم أساسيات الموضوع',
+      today: 'اختاري درس واحد بس (٢٠ دقيقة) من مصدر مجاني، من غير ما تفتحي عشرة غيرهم.',
+      week: 'بعد الدرس اكتبي ٣ سطور: إيه اللي فهمتيه، وإيه أول حاجة هتعمليها.',
+      signal: 'إنك كتبتِ ٣ سطور بفهمك إنتِ.' },
+    { id: 'say', label: 'أعلن إني هبدأ', short: 'إني أعلن إني هبدأ',
+      today: 'اكتبي سطر واحد: هبدأ إيه، وامتى.',
+      week: 'انشري السطر ده في مكان واحد يشوفه ناس.',
+      signal: 'إن السطر اتنشر، ولو حد واحد رد عليه.' }
+  ];
+  var BLOCKS = [
+    { id: 'fear', label: 'الخوف إنه يطلع وحش', rule: 'خلي معيار النجاح إنك تخلّصي النسخة الأولى، مش إنها تعجب حد.' },
+    { id: 'where', label: 'مش عارفة أبدأ منين', rule: 'اكتبي أول فعل ملموس: فعل + مكان + وقت. مثال: «أفتح الملف الساعة ٧ على اللابتوب».' },
+    { id: 'time', label: 'الوقت', rule: 'احجزي ٢٥ دقيقة في نفس الوقت ٣ أيام، وحطيها في التقويم.' },
+    { id: 'alone', label: 'مفيش حد بيشجعني', rule: 'اختاري شخص واحد تسأليه سؤال محدد، وابعتيله قبل نهاية الأسبوع.' }
+  ];
+  var DAYS = ['السبت', 'الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة'];
+
+  function moveItem() { return MOVES.filter(function (m) { return m.id === state.picks.move; })[0] || null; }
+  function blockItem() { return BLOCKS.filter(function (m) { return m.id === state.picks.block; })[0] || null; }
+  function planReady() { return !!(state.picks.move && state.picks.block && state.picks.day); }
+  function ifthen() {
+    var m = moveItem();
+    if (!m || !state.picks.day) return '';
+    return 'لو يوم ' + state.picks.day + ' جيه، هعمل ' + m.short + ' قبل أي حاجة تانية.';
+  }
+  function planCopy() {
+    var m = moveItem(), b = blockItem();
+    if (!m || !b) return '';
+    var L = [];
+    L.push('جملة اتجاهي: ' + (sentence() || '—'));
+    L.push('');
+    L.push('النهارده (١٠ دقايق): ' + m.today);
+    L.push('الأسبوع ده: ' + m.week.replace('{day}', state.picks.day));
+    L.push('لو… يبقى: ' + ifthen());
+    L.push('علامة إني اتحركت: ' + m.signal);
+    L.push('وحاجة واحدة بالخصوص: ' + b.rule);
+    L.push('');
+    L.push(BRAND + ' — اكتشاف');
+    return L.join('\n');
+  }
+
+  function pickGroup(title, kind, items) {
+    return '<div class="pickgroup"><div class="tiny">' + title + '</div><div class="pickrow">' +
+      items.map(function (it) {
+        var on = state.picks[kind] === it.id;
+        return '<button type="button" class="pick' + (on ? ' on' : '') + '" data-pick="' + kind + '" data-v="' + it.id + '" aria-pressed="' + (on ? 'true' : 'false') + '">' + esc(it.label) + '</button>';
+      }).join('') + '</div></div>';
+  }
+
+  function viewPlan() {
+    var m = moveItem(), b = blockItem();
+    var inner = '' +
+      '<h1 style="margin-top:26px">خطوتك الجاية</h1>' +
+      '<p class="lead">الجملة لوحدها مش خطوة. اختاري تلات حاجات بسرعة، وهيطلع لك اللي تعمليه النهارده، واللي تعمليه الأسبوع ده، وإزاي تعرفي إنك اتحركتي فعلًا.</p>' +
+      pickGroup('إيه أقرب حاجة تقدري تعمليها الأسبوع ده؟', 'move', MOVES) +
+      pickGroup('إيه أكتر حاجة ممكن توقفك؟', 'block', BLOCKS) +
+      '<div class="pickgroup"><div class="tiny">امتى؟</div><div class="pickrow">' +
+        DAYS.map(function (d) {
+          var on = state.picks.day === d;
+          return '<button type="button" class="pick day' + (on ? ' on' : '') + '" data-pick="day" data-v="' + d + '" aria-pressed="' + (on ? 'true' : 'false') + '">' + d + '</button>';
+        }).join('') +
+      '</div></div>' +
+      (planReady()
+        ? '<hr class="rule"><div class="plan">' +
+            '<div class="plan-step"><div class="plan-h">النهارده · ١٠ دقايق</div><p>' + esc(m.today) + '</p></div>' +
+            '<div class="plan-step"><div class="plan-h">الأسبوع ده</div><p>' + esc(m.week.replace('{day}', state.picks.day)) + '</p></div>' +
+            '<div class="plan-step"><div class="plan-h">لو… يبقى</div><p>' + esc(ifthen()) + '</p>' +
+              '<p class="tiny">الصيغة دي اسمها خطة «لو… يبقى»، من بيتر جولفيتزر (١٩٩٩): القرار بيتاخد قبل اللحظة، فمش محتاجة إرادة وقتها.</p></div>' +
+            '<div class="plan-step"><div class="plan-h">علامة إنك اتحركتي</div><p>' + esc(m.signal) + '</p></div>' +
+            '<div class="plan-step"><div class="plan-h">وحاجة واحدة بالخصوص</div><p>' + esc(b.rule) + '</p></div>' +
+            '<div class="plan-step"><div class="plan-h">لو اليوم عدّى</div><p>مش مشكلة. انقلي الخطوة لبكرة بنفس الجملة، من غير ما ترجعي من الأول.</p></div>' +
+          '</div>' +
+          '<div class="row" style="margin-top:12px"><button class="link" id="plan-copy">انسخي الخطة</button><button class="link" id="plan-print">اطبعيها</button></div>' +
+          '<p class="tiny" style="margin-top:14px">الخطة دي متجمّعة من اختياراتك إنتِ، مش نصايح عامة. قاعدة الدقيقتين في خطوة النهارده من ديفيد ألن.</p>'
+        : '<div class="sb-note" style="margin-top:18px">اختاري تلات حاجات فوق، والخطة هتظهر هنا.</div>');
+    return chrome('/plan', inner, {
+      meta: planReady() ? 'الخطة جاهزة' : 'ناقص اختيار',
+      actions: '<a class="btn ghost small" href="#/words">رجوع</a><a class="btn ghost small" href="#/" data-restart="1">من الأول</a>'
+    });
+  }
+
+  function wirePlan() {
+    Array.prototype.forEach.call(document.querySelectorAll('[data-pick]'), function (btn) {
+      btn.addEventListener('click', function () {
+        state.picks[btn.getAttribute('data-pick')] = btn.getAttribute('data-v');
+        save(); render();
+      });
+    });
+    var cp = document.getElementById('plan-copy');
+    if (cp) cp.addEventListener('click', function () {
+      var text = planCopy();
+      function fb() { toast('النسخ مش متاح هنا. اطبعيها أو صوريها.'); }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(function () { toast('اتنسخت.'); }, fb);
+      } else fb();
+    });
+    var pr = document.getElementById('plan-print');
+    if (pr) pr.addEventListener('click', function () { window.print(); });
+    var restart = document.querySelector('[data-restart]');
+    if (restart) restart.addEventListener('click', function (e) {
+      e.preventDefault();
+      if (confirm('نمسح كل حاجة ونبدأ من الأول؟')) { state = blank(); save(); location.hash = '#/'; render(); }
     });
   }
 
@@ -819,7 +959,7 @@ var BRAND='NAWA';
     var b = branch();
     var list = [];
     if (!b) return list;
-    var POS = [[0, -126, -30], [112, 72, 30], [-112, 72, 10]];
+    var POS = [[0, -132, -30], [116, 70, 30], [-116, 70, 10], [-120, -34, -80], [120, -34, -80]];
     list.push({ id: 'core', kind: 'core', text: 'نقطة البداية', full: b.label, x: 0, y: 0, z: 44 });
     b.questions.forEach(function (q, i) {
       var p = POS[i];
@@ -1002,7 +1142,7 @@ var BRAND='NAWA';
         state.answers[parseInt(t.getAttribute('data-answer'), 10)] = t.value;
         save();
         var cnt = document.querySelector('.qcount');
-        if (cnt) cnt.textContent = filled() + ' من ٣';
+        var bb = branch(); if (cnt) cnt.textContent = filled() + ' من ' + (bb ? bb.questions.length : 5);
       });
     });
     var other = document.querySelector('[data-other-branch]');
@@ -1061,6 +1201,7 @@ var BRAND='NAWA';
     else if (r === '/ask') { root.innerHTML = viewAsk(); wireAsk(); }
     else if (r === '/map') { root.innerHTML = viewMap(); wireScene(); }
     else if (r === '/words') { root.innerHTML = viewWords(); wireWords(); }
+    else if (r === '/plan') { root.innerHTML = viewPlan(); wirePlan(); }
     else { root.innerHTML = viewHome(); }
     wireCommon();
     window.scrollTo(0, 0);
